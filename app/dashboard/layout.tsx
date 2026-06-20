@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/contexts/auth-context';
 import Sidebar from '@/components/layout/sidebar';
 import Header from '@/components/layout/header';
+import FloatingSearch from '@/components/layout/floating-search';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -37,6 +38,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="p-6">{children}</div>
         </main>
       </div>
+      <FloatingSearch />
     </div>
   );
 }
