@@ -3,9 +3,7 @@
 import React, { useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/contexts/auth-context';
-import Sidebar from '@/components/layout/sidebar';
 import Header from '@/components/layout/header';
-import FloatingSearch from '@/components/layout/floating-search';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -30,15 +28,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-        <main className="flex-1 overflow-auto">
-          <div className="p-6">{children}</div>
-        </main>
-      </div>
-      <FloatingSearch />
+    <div className="flex flex-col h-screen bg-gray-100">
+      <Header />
+      <main className="flex-1 overflow-auto">
+        <div className="p-6">{children}</div>
+      </main>
     </div>
   );
 }

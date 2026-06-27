@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { mockStockIn, mockStockOut, mockProducts } from '@/lib/mock-data';
 import { getAllInventory } from '@/lib/services/inventory-service';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Calculate metrics
   const inventory = getAllInventory(mockStockIn, mockStockOut);
@@ -15,14 +16,35 @@ export default function DashboardPage() {
   const totalStockOut = mockStockOut.reduce((sum, item) => sum + item.quantity, 0);
   const totalValue = mockStockIn.reduce((sum, item) => sum + item.quantity * item.unitCost, 0);
 
-  // Get alerts
-  const lowStockItems = inventory.filter((item) => item.status === 'LOW_STOCK');
-  const expiringSoon = inventory.filter((item) => item.status === 'EXPIRING_SOON');
-  const outOfStock = inventory.filter((item) => item.status === 'OUT_OF_STOCK');
+  const filteredInventory = useMemo(() => {
+    if (!searchQuery.trim()) return inventory;
+    return inventory.filter(
+      (item) =>
+        item.product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.product.sku.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [inventory, searchQuery]);
+
+  // Get alerts from filtered inventory
+  const lowStockItems = filteredInventory.filter((item) => item.status === 'LOW_STOCK');
+  const expiringSoon = filteredInventory.filter((item) => item.status === 'EXPIRING_SOON');
+  const outOfStock = filteredInventory.filter((item) => item.status === 'OUT_OF_STOCK');
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Dashboard</h1>
+      <div className="flex items-center justify-between mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+      </div>
+
+      <div className="mb-8">
+        <input
+          type="text"
+          placeholder="Search products by name or SKU..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <div className="bg-white rounded-lg shadow p-6">

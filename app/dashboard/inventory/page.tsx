@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/contexts/auth-context';
 import { mockStockIn, mockStockOut } from '@/lib/mock-data';
 import { getAllInventory } from '@/lib/services/inventory-service';
 import { CurrentInventory, InventoryStatus } from '@/lib/types';
@@ -20,8 +22,24 @@ const statusLabels: Record<InventoryStatus, string> = {
 };
 
 export default function InventoryPage() {
+  const { user } = useAuth();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<InventoryStatus | 'ALL'>('ALL');
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newItem, setNewItem] = useState({
+    productName: '',
+    sku: '',
+    quantity: '',
+    unitCost: '',
+  });
+
+  useEffect(() => {
+    // Redirect if user is not admin or manager
+    if (user && user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+      router.push('/dashboard');
+    }
+  }, [user, router]);
 
   const inventory = useMemo(() => {
     return getAllInventory(mockStockIn, mockStockOut);
@@ -39,9 +57,25 @@ export default function InventoryPage() {
     });
   }, [inventory, searchQuery, selectedStatus]);
 
+  const handleAddItem = () => {
+    if (newItem.productName && newItem.sku && newItem.quantity && newItem.unitCost) {
+      console.log('[v0] Adding new item:', newItem);
+      setNewItem({ productName: '', sku: '', quantity: '', unitCost: '' });
+      setShowAddModal(false);
+    }
+  };
+
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Inventory Management</h1>
+      <div className="flex items-center justify-between mb-8">
+        <h1 className="text-3xl font-bold text-gray-900">Inventory Management</h1>
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+        >
+          + Add Item
+        </button>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         <div className="bg-white rounded-lg shadow p-4">
@@ -133,6 +167,75 @@ export default function InventoryPage() {
           </table>
         </div>
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-lg p-6 w-96">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Add New Item</h2>
+            
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
+                <input
+                  type="text"
+                  value={newItem.productName}
+                  onChange={(e) => setNewItem({ ...newItem, productName: e.target.value })}
+                  placeholder="Enter product name"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">SKU</label>
+                <input
+                  type="text"
+                  value={newItem.sku}
+                  onChange={(e) => setNewItem({ ...newItem, sku: e.target.value })}
+                  placeholder="Enter SKU"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                <input
+                  type="number"
+                  value={newItem.quantity}
+                  onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })}
+                  placeholder="Enter quantity"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Unit Cost</label>
+                <input
+                  type="number"
+                  value={newItem.unitCost}
+                  onChange={(e) => setNewItem({ ...newItem, unitCost: e.target.value })}
+                  placeholder="Enter unit cost"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleAddItem}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
+              >
+                Add Item
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

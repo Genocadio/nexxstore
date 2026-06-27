@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/contexts/auth-context';
 
 export default function Header() {
   const { logout, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [showDropdown, setShowDropdown] = useState(false);
 
   const handleLogout = () => {
@@ -21,8 +23,47 @@ export default function Header() {
     return '?';
   };
 
+  const canAccessInventory = user && (user.role === 'ADMIN' || user.role === 'MANAGER');
+  const isHomeActive = pathname === '/dashboard';
+  const isInventoryActive = pathname === '/dashboard/inventory';
+
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-end">
+    <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+      <div className="flex items-center gap-8">
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
+          <span className="text-gray-400 text-lg">System</span>
+        </div>
+        
+        <nav className="flex items-center gap-2">
+          <Link href="/dashboard">
+            <button
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                isHomeActive
+                  ? 'bg-blue-600 text-white'
+                  : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              Home
+            </button>
+          </Link>
+          
+          {canAccessInventory && (
+            <Link href="/dashboard/inventory">
+              <button
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  isInventoryActive
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                Inventory
+              </button>
+            </Link>
+          )}
+        </nav>
+      </div>
+
       <div className="relative">
         <button
           onClick={() => setShowDropdown(!showDropdown)}
