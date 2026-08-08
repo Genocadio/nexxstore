@@ -1,0 +1,598 @@
+enum ResponseStatus {
+  SUCCESS
+  ERROR
+  UNAUTHENTICATED
+  UNAUTHORISED
+  PARTIAL_SUCCESS
+}
+
+enum UserStatus {
+  REGISTERED
+  ACTIVE
+  SUSPENDED
+}
+
+enum DestinationType {
+  COMPANY
+  CUSTOMER
+  INTERNAL
+  DISPOSAL
+  DAMAGE
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+enum StockSortField {
+  QUANTITY
+  EXPIRATION_DATE
+  CREATED_AT
+}
+
+enum SourceType {
+  INTERNAL
+  EXTERNAL
+}
+
+enum StockTransactionType {
+  ALL
+  STOCK_IN
+  STOCK_OUT
+  ADJUSTMENT
+}
+
+enum AllocationStrategy {
+  FIFO
+  FEFO
+}
+
+enum StockOutStatus {
+  DRAFT
+  CONFIRMED
+  REVERSED
+  CANCELLED
+}
+
+enum StockAdjustmentType {
+  COUNT_GAIN
+  COUNT_LOSS
+  DAMAGE
+  EXPIRED
+  THEFT
+  MANUAL_CORRECTION
+}
+
+enum StockHealthStatus {
+  OUT_OF_STOCK
+  LOW_STOCK
+  NORMAL
+}
+
+input ProductInput {
+  id: ID
+  sku: String!
+  name: String!
+  description: String
+  price: Float!
+  stockQuantity: Int
+  category: String
+  attributes: String
+  imageUrl: String
+}
+
+type ProductOutput {
+  id: ID!
+  sku: String!
+  name: String!
+  description: String
+  price: Float
+  stockQuantity: Int
+  category: String
+  attributes: String
+  imageUrl: String
+}
+
+input BranchInputDTO {
+  name: String!
+  address: String
+  phone: String
+  email: String
+  tin: String
+}
+
+type UserSummary {
+  id: ID!
+  name: String
+}
+
+type BranchOutputDTO {
+  id: ID!
+  name: String!
+  address: String
+  phone: String
+  email: String
+  tin: String
+  createdAt: String
+  updatedAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type AppUserDto {
+  id: ID!
+  email: String!
+  fullName: String
+  status: UserStatus
+  permissions: [String]
+  createdAt: String
+}
+
+input AssignPermissionsRequest {
+  permissions: [String!]!
+}
+
+type PaginationDto {
+  totalElements: Int
+  totalPages: Int
+  currentPage: Int
+  pageSize: Int
+}
+
+type ProductPage {
+  items: [ProductOutput]
+  pageInfo: PaginationDto
+}
+
+type BranchPage {
+  items: [BranchOutputDTO]
+  pageInfo: PaginationDto
+}
+
+type UserPage {
+  items: [AppUserDto]
+  pageInfo: PaginationDto
+}
+
+type ProductApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: ProductOutput
+}
+
+type ProductPageApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: ProductPage
+}
+
+type BranchApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: BranchOutputDTO
+}
+
+type BranchPageApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: BranchPage
+}
+
+type UserApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: AppUserDto
+}
+
+type UserPageApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: UserPage
+}
+
+type BooleanApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: Boolean
+}
+
+type StockInApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockInResponse
+}
+
+type StockOutApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockOutResponse
+}
+
+type StockAdjustmentApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockAdjustmentResponse
+}
+
+type StockSearchResultPageApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockSearchResultPage
+}
+
+type StockInListResultApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockInListResult
+}
+
+type StockOutListResultApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockOutListResult
+}
+
+type StockStatusApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockStatusDto
+}
+
+type StockLedgerPageApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockLedgerPage
+}
+
+type Mutation {
+  createProduct(input: ProductInput): ProductApiResponse!
+  updateProduct(id: ID!, input: ProductInput): ProductApiResponse!
+  deleteProduct(id: ID!): BooleanApiResponse!
+
+  createBranch(input: BranchInputDTO): BranchApiResponse!
+  updateBranch(id: ID!, input: BranchInputDTO): BranchApiResponse!
+  deleteBranch(id: ID!): BooleanApiResponse!
+
+  syncUser(supabaseUserId: ID!): UserApiResponse!
+  activateUser(id: ID!): UserApiResponse!
+  suspendUser(id: ID!): UserApiResponse!
+  assignPermissions(id: ID!, input: AssignPermissionsRequest): UserApiResponse!
+
+  addStock(input: StockInRequestDTO): StockInApiResponse!
+  issueStock(input: StockOutRequestDTO): StockOutApiResponse!
+  updateStockIn(id: ID!, input: StockInRequestDTO): StockInApiResponse!
+  reverseStockOut(id: ID!, reason: String!): StockOutApiResponse!
+  adjustStock(input: StockAdjustmentRequest!): StockAdjustmentApiResponse!
+  setReorderPoint(input: ReorderPointInput!): StockLevelApiResponse!
+}
+
+type Query {
+  findById(id: ID!): ProductApiResponse
+  findAll(page: Int, perPage: Int): ProductPageApiResponse
+  search(keyword: String, page: Int, perPage: Int): ProductPageApiResponse
+
+  branch(id: ID!): BranchApiResponse
+  branches(page: Int, perPage: Int): BranchPageApiResponse
+
+  user(id: ID!): UserApiResponse
+  users(page: Int, perPage: Int): UserPageApiResponse
+
+  stockIn(id: ID!): StockInApiResponse
+  stockOut(id: ID!): StockOutApiResponse
+  stockIns(branchId: ID, grouped: Boolean, sortBy: StockSortField, direction: SortDirection): StockInListResultApiResponse
+  stockOuts(branchId: ID, grouped: Boolean, sortBy: StockSortField, direction: SortDirection): StockOutListResultApiResponse
+  searchStock(input: StockSearchFilterInput!): StockSearchResultPageApiResponse
+  stockStatus(input: StockStatusRequest): StockStatusApiResponse
+  stockLedger(input: StockLedgerFilterInput!): StockLedgerPageApiResponse
+}
+
+type CatalogData {
+  productId: String
+  catalog: String
+  sourceType: SourceType
+  name: String
+  sku: String
+  description: String
+  category: String
+  imageUrl: String
+  attributes: String
+}
+
+type StockSearchResultDto {
+  product: CatalogData
+  stockLevels: [StockLevelDto]
+  stockInItems: [StockInItemDto]
+  stockOutItems: [StockOutItemDto]
+}
+
+type StockSearchResultPage {
+  items: [StockSearchResultDto]
+  pageInfo: PaginationDto
+}
+
+type StockLevelDto {
+  id: ID
+  branch: BranchOutputDTO
+  quantity: Int
+  reorderPoint: Int
+  stockHealthStatus: StockHealthStatus
+  suggestedReorderQuantity: Int
+  createdAt: String
+  updatedAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type StockInItemDto {
+  id: ID
+  product: CatalogData
+  quantity: Int
+  remainingQuantity: Int
+  unitCost: Float
+  sellingPrice: Float
+  expirationDate: String
+  batchNumber: String
+  notes: String
+  createdAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type StockOutAllocationDto {
+  id: ID
+  stockOutLineId: ID
+  sourceStockInItemId: ID
+  allocatedQuantity: Int
+  sourceBatchNumber: String
+  sourceExpirationDate: String
+  createdAt: String
+  createdBy: UserSummary
+}
+
+type StockOutItemDto {
+  id: ID
+  product: CatalogData
+  requestedQuantity: Int
+  allocationStrategy: AllocationStrategy
+  sourceStockInItemIds: [ID]
+  allocations: [StockOutAllocationDto]
+  notes: String
+  createdAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type StockInResponse {
+  id: ID!
+  branch: BranchOutputDTO
+  sourceCompany: String
+  invoiceUrl: String
+  notes: String
+  items: [StockInItemDto]
+  createdAt: String
+  updatedAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type StockOutResponse {
+  id: ID!
+  branch: BranchOutputDTO
+  destinationType: DestinationType
+  destinationName: String
+  notes: String
+  status: StockOutStatus
+  reversedTransactionId: ID
+  reversalReason: String
+  items: [StockOutItemDto]
+  createdAt: String
+  updatedAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type ProductStockGroup {
+  product: CatalogData
+  totalCurrentStock: Int
+  stockLevels: [StockLevelDto]
+  stockInItems: [StockInItemDto]
+  stockOutItems: [StockOutItemDto]
+}
+
+type StockInListResult {
+  items: StockInResponsePage
+  groups: ProductStockGroupPage
+}
+
+type StockOutListResult {
+  items: StockOutResponsePage
+  groups: ProductStockGroupPage
+}
+
+type StockInResponsePage {
+  items: [StockInResponse]
+  pageInfo: PaginationDto
+}
+
+type StockOutResponsePage {
+  items: [StockOutResponse]
+  pageInfo: PaginationDto
+}
+
+type ProductStockGroupPage {
+  items: [ProductStockGroup]
+  pageInfo: PaginationDto
+}
+
+type StockStatusDto {
+  fromDate: String
+  toDate: String
+  soonToExpire: [ExpiringStockDto]
+  soonToStockOut: [LowStockDto]
+  snapshot: StockSnapshotDto
+}
+
+type ExpiringStockDto {
+  product: CatalogData
+  branch: BranchOutputDTO
+  expirationDate: String
+  daysUntilExpiry: Int
+  remainingQuantity: Int
+}
+
+type LowStockDto {
+  product: CatalogData
+  branch: BranchOutputDTO
+  currentQuantity: Int
+  reorderPoint: Int
+  stockHealthStatus: StockHealthStatus
+  suggestedReorderQuantity: Int
+}
+
+type StockSnapshotDto {
+  fromDate: String
+  toDate: String
+  ins: [StockInResponse]
+  totalUnitsIn: Int
+  outs: [StockOutResponse]
+  totalUnitsOut: Int
+}
+
+type StockAdjustmentResponse {
+  id: ID!
+  branch: BranchOutputDTO
+  product: CatalogData
+  sourceStockInItemId: ID
+  adjustmentType: StockAdjustmentType
+  quantityDelta: Int
+  reason: String
+  notes: String
+  approvedBy: UserSummary
+  createdAt: String
+  updatedAt: String
+  createdBy: UserSummary
+  updatedBy: UserSummary
+}
+
+type StockLedgerEntryDto {
+  id: ID!
+  branch: BranchOutputDTO
+  product: CatalogData
+  transactionType: StockTransactionType
+  quantityDelta: Int
+  transactionId: ID
+  notes: String
+  createdAt: String
+  createdBy: UserSummary
+  runningBalance: Int
+}
+
+type StockLedgerPage {
+  items: [StockLedgerEntryDto]
+  pageInfo: PaginationDto
+}
+
+type StockLevelApiResponse {
+  status: ResponseStatus!
+  message: String
+  data: StockLevelDto
+}
+
+input StockInRequestDTO {
+  branchId: ID!
+  sourceCompany: String
+  invoiceUrl: String
+  notes: String
+  items: [StockInItemInput!]!
+}
+
+input StockInItemInput {
+  id: ID
+  productId: ID!
+  sourceType: SourceType
+  catalog: String
+  quantity: Int!
+  unitCost: Float
+  sellingPrice: Float
+  expirationDate: String
+  batchNumber: String
+  notes: String
+}
+
+input StockOutRequestDTO {
+  branchId: ID!
+  destinationType: DestinationType!
+  destinationName: String
+  notes: String
+  allocationStrategy: AllocationStrategy = FEFO
+  items: [StockOutItemInput!]!
+}
+
+input StockOutItemInput {
+  id: ID
+  productId: ID!
+  sourceType: SourceType
+  catalog: String
+  quantity: Int!
+  sourceStockInItemIds: [ID]
+  notes: String
+}
+
+input StockAdjustmentRequest {
+  branchId: ID!
+  productId: ID!
+  sourceType: SourceType
+  catalog: String
+  sourceStockInItemId: ID
+  adjustmentType: StockAdjustmentType!
+  quantityDelta: Int!
+  reason: String!
+  notes: String
+  approvedByUserId: ID
+}
+
+input ReorderPointInput {
+  branchId: ID!
+  productId: ID!
+  sourceType: SourceType
+  catalog: String
+  reorderPoint: Int!
+}
+
+input StockSearchFilterInput {
+  keyword: String
+  branchId: ID
+  productId: ID
+  sourceType: SourceType
+  catalog: String
+  batchNumber: String
+  expiryFrom: String
+  expiryTo: String
+  hasRemainingStock: Boolean
+  transactionType: StockTransactionType
+  dateFrom: String
+  dateTo: String
+  page: Int
+  perPage: Int
+}
+
+input StockLedgerFilterInput {
+  branchId: ID
+  productId: ID
+  sourceType: SourceType
+  catalog: String
+  transactionType: StockTransactionType
+  dateFrom: String
+  dateTo: String
+  page: Int
+  perPage: Int
+}
+
+input StockStatusRequest {
+  fromDate: String
+  toDate: String
+  expiryWarningDays: Int
+  lowStockThreshold: Int
+  snapshotType: StockTransactionType
+}
